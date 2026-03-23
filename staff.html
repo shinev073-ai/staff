@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Staff Scanner - The Wok</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+
+<body style="background:#111;color:white;text-align:center;font-family:sans-serif;">
+
+<h2>👨‍🍳 Scan QR to Add Points</h2>
+
+<div id="reader" style="width:300px;margin:auto;"></div>
+
+<p id="result"></p>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, doc, getDoc, updateDoc } 
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "YOUR_KEY",
+  authDomain: "YOUR_PROJECT",
+  projectId: "YOUR_PROJECT"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// tier logic
+function getTier(points) {
+  if (points > 1000) return "Diamond";
+  if (points > 700) return "Platinum";
+  if (points > 500) return "Gold";
+  if (points > 300) return "Silver";
+  if (points > 100) return "Copper";
+  return "Basic";
+}
+
+// scanner
+const scanner = new Html5Qrcode("reader");
+
+scanner.start(
+  { facingMode: "environment" },
+  { fps: 10, qrbox: 250 },
+  async (decodedText) => {
+
+    try {
+      const ref = doc(db, "users", decodedText);
+      const snap = await getDoc(ref);
+
+      if (!snap.exists()) {
+        document.getElementById("result").innerText = "User not found";
+        return;
+      }
+
+      const data = snap.data();
+
+      const newPoints = data.points + 50;
+      const newTier = getTier(newPoints);
+
+      await updateDoc(ref, {
+        points: newPoints,
+        tier: newTier
+      });
+
+      document.getElementById("result").innerText =
+        "✅ Points added!";
+
+    } catch (err) {
+      console.error(err);
+    }
+
+  }
+);
+
+</script>
+
+</body>
+</html>
